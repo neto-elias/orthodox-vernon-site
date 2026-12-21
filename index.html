@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orthodox Vernon · An Orthodox Liturgical Library</title>
+<link rel="stylesheet" href="style.css">
+<header id="masthead"><div><b>Orthodox Vernon</b><span>An Orthodox Liturgical Library</span></div><small>By Reader Elias Neto</small></header>
+<noscript>Static Christmas sample. Open the downloaded file in a browser with JavaScript enabled to select other dates.</noscript>
+<main><aside>
+<h2>Service</h2>
+<label>Civil date<input type="date" id="date" min="2026-01-01" max="2030-12-31" value="2027-12-25"></label>
+<div class="bar"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div><div id="cal"></div>
+<label>Parish<select id="place"><option>Kelowna</option><option selected>Vernon</option><option>Kamloops</option></select></label>
+<label>Office<select id="office"><option value="d">Divine Liturgy</option><option value="v">Vespers · following day</option><option value="s">Vespers · same day</option><option value="c">Calendar readings only</option></select></label>
+
+<h2>Print sheet</h2>
+<label>Paper<select id="format"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+<label>Content<select id="mode"><option value="all">All available variables</option><option value="reader">Reader & responses</option><option value="choir">Choir</option><option value="bible">Scripture only</option><option value="insert">Epistolary · 125 × 188 mm</option><option value="hand">Handout · references</option></select></label>
+<label>Columns<select id="lang"><option value="both">Українська + English</option><option value="en">English</option><option value="uk">Українська</option></select></label>
+<label>Type size<select id="size"><option>11</option><option selected>12</option><option>14</option><option>16</option></select></label>
+<button id="edit">Edit this service</button> 
+<details><summary>My drafts</summary><button id="save">Export JSON</button><label>Import drafts / Ukrainian passages<input type="file" accept=".json" id="load"></label><p id="msg"></p></details>
+</aside>
+<section><div class="service-bar"><a href="#paper">Reading sheet</a><button id="print" type="button">Print / PDF</button></div><div id="notice" aria-live="polite"></div><details id="research"><summary>Liturgical Notes &amp; sources</summary><div id="links"></div></details><article id="paper"><header><h1>Nativity of Christ</h1><p>25 December 2027</p></header><p>Galatians 4:4–7 · Matthew 2:1–12</p></article></section></main><footer>&lt;☦︎/&gt;　Orthodox Vernon</footer>
+<dialog id="editor"><div class="bar"><b>Service draft</b><button id="closeEd">Cancel</button></div><p>Left · Ukrainian　 /　 Right · English. Edits apply to this date, office and parish.</p><div id="fields"></div><div class="bottom"><button id="add">+ Paragraph</button> <button id="apply">Apply edits</button> <button id="reset">Restore default</button></div></dialog>
+
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="appointments.js"></script>
+<script src="app.js"></script>
+</html>
