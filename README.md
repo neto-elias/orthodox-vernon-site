@@ -18,4 +18,8 @@ For the Dormition it distinguishes the festal pair from the Sunday combination.
 The UOCC e-Typikon 2022, Appendices I and II, provides the rules. The Orthodox Church of Ukraine's
 2026 liturgical directions are the Ukrainian reference edition. Its dates and weekday arrangements
 do not automatically transfer to later years. Open Liturgical Notes & sources for the references.
-The public sheet prints cues and identifies the slots pending full hymn texts.
+The choir sheet includes bilingual Resurrection hymns in all eight tones and the patronal pairs for the Dormition, Apostles Peter and Paul, and All Saints. The source panel identifies the local editions and the existing working translations. Other slots show when a text is unavailable.
+
+## Choir sheet layout
+
+There is no parish selector. Optional dedication settings are under Hymn options. The sheet and printout omit general review notices. Sources and rubrics remain available below the sheet.

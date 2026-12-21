@@ -21,15 +21,15 @@ const hymnCues = {
  now: ['І нині', 'Both now'],
  both: ['Слава, і нині', 'Glory, both now']
 };
-const hymnParishes = { Vernon: 'theotokos', Kelowna: 'saint', Kamloops: 'saint' };
+const templeClasses = { general:'lord', dormition:'theotokos', apostles:'saint', allsaints:'saint' };
 const hymnTwelveLord = new Set(['01-06', '08-06', '09-14', '12-25']);
 const hymnTwelveTheotokos = new Set(['02-02', '03-25', '08-15', '09-08', '11-21']);
 // Historical editions alone do not establish every current date's feast rank.
 const hymnReviewDates = new Set(['01-01','01-05','01-07','02-01','06-24','06-29','07-11','07-15','08-01','08-05','08-29','09-01','10-01','11-08','11-30','12-06','12-24','12-26']);
 
-function entranceHymns({ model, office, parish, dedication, usage, tone, annual }) {
+function entranceHymns({ model, office, dedication, usage, tone, annual }) {
  const { m, n, sun, a, f } = model;
- const temple = dedication === 'parish' ? hymnParishes[parish] : dedication;
+ const temple = templeClasses[dedication] || dedication;
  const order = [];
  const plan = (title, page, review, ukPage = 1) => ({ title, page, review, ukPage, order });
  const tropar = part => order.push({ kind: 'tropar', part });
@@ -70,7 +70,7 @@ function entranceHymns({ model, office, parish, dedication, usage, tone, annual 
    'Check the feast, Triodion or Pentecostarion and the dated rubric. The ordinary sequence is suspended.');
  }
 
- if (sun && tone && usage !== 'weekdaySimple' && usage !== 'simpleVespers' && (!hymnReviewDates.has(m) || usage !== 'auto')) {
+ if (sun && tone && !(dedication === 'general' && usage === 'fullSunday') && usage !== 'weekdaySimple' && usage !== 'simpleVespers' && (!hymnReviewDates.has(m) || usage !== 'auto')) {
   tropar('resurrection');
   if (temple !== 'lord') tropar('temple');
   if (usage === 'fullSunday') {
@@ -95,7 +95,7 @@ function entranceHymns({ model, office, parish, dedication, usage, tone, annual 
    'Appendix I, A-2. Use where the pastor follows the abbreviated order and the day has no overriding feast, vigil or festal period.');
  }
 
- if (!sun && usage === 'weekdaySimple') {
+ if (!sun && dedication !== 'general' && usage === 'weekdaySimple') {
   const dow = new Date(model.t).getUTCDay();
   const cross = dow === 3 || dow === 5;
   if (dow === 6) {
@@ -141,13 +141,13 @@ function hymnSheetRows(plan, tone, textFor, office) {
   const [uText, eText] = textFor(kind, part) || ['', ''];
   const strip = value => value.replace(/^\([^)]*\)\s*/, '');
   return [office === 'v' ? 'v' : 'h',
-   '('+(uCue ? uCue+' · ' : '')+name[0]+')\n'+(uText ? strip(uText) : '[Звірити текст у джерелі]'),
-   '('+(eCue ? eCue+' · ' : '')+name[1]+')\n'+(eText ? strip(eText) : '[Check source for text]')];
+   '('+(uCue ? uCue+' · ' : '')+name[0]+')\n'+(uText ? strip(uText) : 'Текст відсутній'),
+   '('+(eCue ? eCue+' · ' : '')+name[1]+')\n'+(eText ? strip(eText) : 'Text unavailable')];
  });
 }
 
-function hymnSettings(model, office, place, tone, appointment) {
- return entranceHymns({ model, office, parish: place, tone,
+function hymnSettings(model, office, tone, appointment) {
+ return entranceHymns({ model, office, tone,
   dedication: $('dedication').value, usage: $('hymnOrder').value,
   annual: appointment.authority === 'Annual UOCC rubric' ? appointment : null });
 }
@@ -157,4 +157,23 @@ function hymnNotes(plan) {
   link(hymnSources.typikon+'#page='+plan.page,'UOCC e-Typikon · 2022')+
   link(hymnSources.ocu+'#page='+plan.ukPage,'ПЦУ · Богослужбові вказівки 2026')+
   '<small> Ukrainian reference edition. Calendar dates and Sunday tones are checked independently.</small></p>';
+}
+
+function choirText(kind, part, tone) {
+ const idx = kind === 'tropar' ? 0 : 1;
+ if (part === 'resurrection') return choirTexts.resurrection[tone]?.texts[idx];
+ if (part === 'temple') return choirTexts.temples[$('dedication').value]?.texts[idx];
+ if (part === 'protection') return choirTexts.protection.text;
+ if (part === 'feast' && model.m === '08-15') return choirTexts.temples.dormition.texts[idx];
+ return null;
+}
+function choirTextCredits(sheet) {
+ const parts=sheet.hymns?.order.map(hymn=>hymn.part)||[];
+ const data=[];
+ if(parts.includes('resurrection')) data.push(choirTexts.resurrection[sheet.T]?.source);
+ if(parts.includes('temple')) data.push(choirTexts.temples[$('dedication').value]?.source);
+ if(parts.includes('protection')) data.push(choirTexts.protection.source);
+ if(parts.includes('feast')&&model.m==='08-15') data.push(choirTexts.temples.dormition.source);
+ const lines=[...new Set(data.filter(Boolean))].map(value=>'<li>'+esc(value)+'</li>').join('');
+ return lines?'<p><b>Hymn text editions</b></p><ul>'+lines+'</ul>':'';
 }

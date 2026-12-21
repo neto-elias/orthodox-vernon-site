@@ -1,6 +1,5 @@
 'use strict'
 const importedKyiv={}
-const events=Object.values(D).flatMap(d=>d.district.map(e=>({...e,date:d.date})))
 const types={h:'Hymn',p:'Prokeimen',a:'Alleluia',e:'Epistle',g:'Gospel',r:'Reading',c:'Communion',v:'Vespers'}
 let saved={drafts:{},passages:{}},key,rows,model
 try{saved=JSON.parse(localStorage.getItem('okanagan3'))||saved}catch{}
@@ -10,10 +9,6 @@ const link=(url,label)=>url?'<a target="_blank" rel="noopener noreferrer" href="
 const options=(id,ar)=>ar.forEach(([v,t])=>$(id).add(new Option(t,v)))
 
 
-function choose(i){
- let e=events[i];if(!e)return
- $('date').value=e.date;calendarCursor=dt(e.date);$('office').value=service(e.service);$('place').value=e.place;render()
-}
 function calendar(t){
  const selected = $('date').value;
  let d=new Date(t),m=d.getUTCMonth(),y=d.getUTCFullYear(),first=Date.UTC(y,m,1)
@@ -24,10 +19,10 @@ function calendar(t){
 }
 let calendarCursor = dt($('date').value);
 const noteStyle=document.head.appendChild(document.createElement('style'))
-function build(m,o,place){
+function build(m,o){
  const appointment = appointmentFor(m, o);
  const tone = Number(D[m.k]?.tone_printed ?? m.tone) || 0;
- const hymns = hymnSettings(m,o,place,tone,appointment);
+ const hymns = hymnSettings(m,o,tone,appointment);
  const v = o === 'v' || o === 's';
  const notes = [appointment.caveat, 'Public preview. English Scripture uses the World English Bible for study. See Sources for Ukrainian editions. Order and complete texts require local review.'].filter(Boolean);
  if (v) notes.push('Vespers lessons only where mapped. Consult the service books for the remaining text.');
@@ -38,7 +33,7 @@ function build(m,o,place){
   return [type,ua(reference)+(body?'\n'+body:''),
    reference+(W[reference]?'\n'+W[reference]:'')];
  });
- const opening=hymnSheetRows(hymns,tone,()=>null,o);
+ const opening=hymnSheetRows(hymns,tone,(kind,part)=>choirText(kind,part,tone),o);
  const rows=v?[...readings,...opening]:[...opening,...readings];
  return { r:rows, refs:appointment.refs, notes, src:[], T:tone, v, appointment, hymns };
 }
@@ -46,41 +41,60 @@ function build(m,o,place){
 function sources(m,b){
  let x=D[m.k],id=m.m.replace('-',''),mbook=S.find(s=>s.file===x?.menaion?.file)
  let book=(i,p=1)=>'<span>'+esc(S[i].file)+' · p. '+p+' </span>'
- let keys=[b.T?'t'+b.T:'','p'+m.n,...(['1212','1219','0704','1017'].includes(id)&&!x?[]:[id]),...b.refs.map(s=>s.split(/ (?=\d+:)/)[0]),'Apostol','Appendix']
+ const patronRefs={dormition:'0815',apostles:'0629',allsaints:'p56'};
+ const patron=patronRefs[$('dedication').value];
+ let keys=[b.T?'t'+b.T:'','p'+m.n,...(['1212','1219','0704','1017'].includes(id)&&!x?[]:[id]),patron,...b.refs.map(s=>s.split(/ (?=\d+:)/)[0]),'Apostol','Appendix']
  const ap=b.appointment;
  const compare=m.k==='2027-08-15'
   ? '<p><b>Comparison only</b><br>'+link('https://www.oca.org/files/PDF/Music/Rubrics/2021-0815-order-services.pdf','OCA · Sunday Dormition rubrics (2021)')+'</p>'
   : '';
  const refList=b.refs.length ? '<ol>'+b.refs.map(ref=>'<li>'+esc(ref)+'</li>').join('')+'</ol>' : '<p>Office lessons pending review.</p>';
- const sourceNote='<p><b>'+esc(ap.authority)+'</b></p>'+refList+(ap.book!==undefined?book(ap.book,ap.page):'');
- $('links').innerHTML=hymnNotes(b.hymns)+sourceNote+compare+'<p><b>Kyiv · Православна Церква України</b><br>'+link('https://parafia.org.ua/pro-nas/','St Michael, Pyrohiv')+link('https://parafia.org.ua/biblioteka/','Library')+'<br>Some editions predate autocephaly. Compare the text, then paste it into Edit this service.</p>'+[...new Set(keys)].map(q=>link(U[q],q[0]==='t'?'Глас '+b.T:q[0]==='p'?'Triodion / Pentecostarion':q===id?'Festal Menaion':q)).join('')+'<p><b>Local sources</b><br>'+esc(b.src.join(' · '))+'<br>'+(x?'Wall calendar · '+esc(x.date):'Calculated')+'<br>'+(!b.v&&x?.v2_pairs.length?'Calculated pairs · '+esc(x.v2_pairs.map(p=>p.join(' / ')).join(' · ')):'')+'</p>'+(mbook?book(mbook.i,x.menaion.pdf_pages[0]):'')+('')+(m.n>=-70&&m.n<0?book(41)+book(44):m.n>=0&&m.n<=56?book(20):'')+''+'<p>'+link('https://pastyr.ca/wp-content/uploads/2021/12/2022_e-Typikon_UOCC_pastyr.ca_.pdf','Pastyr · 2022 Typikon (historical)')+(b.T?['UA','EN'].map(z=>link('https://pastyr.ca/wp-content/uploads/2019/03/Tone-'+b.T+'-'+z+'-Octoechos-pastyr.ca_.pdf','Music '+z)).join(''):'')+'</p><small>English Scripture · World English Bible, public domain, study text. Local drafts and OCR require comparison with the original. UOCC instructions and the annual Typikon take priority. Wall-calendar references and calculated candidates are shown for comparison where they differ.</small>'
+ const reviewNotes=b.notes.map(note=>'<li>'+esc(note)+'</li>').join('');
+ const sourceNote=(reviewNotes?'<ul>'+reviewNotes+'</ul>':'')+'<p><b>'+esc(ap.authority)+'</b></p>'+refList+(ap.book!==undefined?book(ap.book,ap.page):'');
+ $('links').innerHTML=hymnNotes(b.hymns)+choirTextCredits(b)+sourceNote+compare+'<p><b>Kyiv · Православна Церква України</b><br>'+link('https://parafia.org.ua/pro-nas/','St Michael, Pyrohiv')+link('https://parafia.org.ua/biblioteka/','Library')+'<br>Some editions predate autocephaly. Compare the text, then paste it into Edit this service.</p>'+[...new Set(keys.filter(Boolean))].map(q=>link(U[q],q[0]==='t'?'Глас '+b.T:q[0]==='p'?'Triodion / Pentecostarion':q===id||q===patron?'Patronal hymn source':q)).join('')+'<p><b>Local sources</b><br>'+esc(b.src.join(' · '))+'<br>'+(x?'Wall calendar · '+esc(x.date):'Calculated')+'<br>'+(!b.v&&x?.v2_pairs.length?'Calculated pairs · '+esc(x.v2_pairs.map(p=>p.join(' / ')).join(' · ')):'')+'</p>'+(mbook?book(mbook.i,x.menaion.pdf_pages[0]):'')+('')+(m.n>=-70&&m.n<0?book(41)+book(44):m.n>=0&&m.n<=56?book(20):'')+''+'<p>'+link('https://pastyr.ca/wp-content/uploads/2021/12/2022_e-Typikon_UOCC_pastyr.ca_.pdf','Pastyr · 2022 Typikon (historical)')+(b.T?['UA','EN'].map(z=>link('https://pastyr.ca/wp-content/uploads/2019/03/Tone-'+b.T+'-'+z+'-Octoechos-pastyr.ca_.pdf','Music '+z)).join(''):'')+'</p><small>English Scripture · World English Bible, public domain, study text. Local drafts and OCR require comparison with the original. UOCC instructions and the annual Typikon take priority. Wall-calendar references and calculated candidates are shown for comparison where they differ.</small>'
 }
 function mark(z){return esc(z).replace(/^(\([^)]*\)|Reader:|Читець:|Faithful:|Вірні:|Deacon:|Verse:|Прокимен:|Prokeimen:|\[.*?\])/gm,'<strong>$1</strong>').replace(/<\/strong> (Reader:|Читець:)/g,'</strong> <strong>$1</strong>')}
 function render(){
- let date=$('date').value,o=$('office').value,place=$('place').value,lang=$('lang').value,mode=$('mode').value
- if(!date||!validDate(date))return
- let k=iso(dt(date)+(o==='v'?day:0)),m=model=calc(k),b=build(m,o,place),e=events.findIndex(x=>x.date===date&&x.place===place&&service(x.service)===o)
- calendar(calendarCursor)
- key=[date,o,place].join('|');rows=saved.drafts[key]||b.r
- let pick=(u,en)=>lang==='both'?[u,en]:[lang==='en'?en:u],pair=(u,en)=>pick(u,en).join(' · ')
- let title=pair(m.u,m.en),name=b.v?pair('Вечірня','Vespers'):o==='c'?pair('Читання','Calendar'):pair('Божественна літургія','Divine Liturgy')
- let missing=rows.filter(([t,u,en])=>pick(u,en).some(z=>!z||z.includes('[Звірити')||z.includes('[Check'))).length
- $('notice').innerHTML='<b>'+esc(e<0?'Independent date selection':place+' · '+events[e].service)+'</b>　'+(saved.drafts[key]?'Edited · ':'')+'Review draft'+(missing?' · '+missing+' incomplete blocks':'')+'<br>'+esc(b.appointment.authority)+'<br>'+esc([b.hymns?.title,b.hymns?.review,...b.notes].filter(Boolean).join(' '))+(b.src.some(s=>s.startsWith('Ukrainian working'))?' Ukrainian Scripture is a working translation.':'')+(b.src.some(s=>s.startsWith('Imported'))?' Imported Ukrainian text · verify against original.':'')
- sources(m,b)
- document.body.classList.toggle('insert',mode==='insert')
- noteStyle.textContent=mode==='insert'?'@page{size:letter;margin:45.7mm 45.45mm}':$('format').value==='a4'?'@page{size:A4}':''
- $('paper').style.setProperty('--pt',$('size').value+'pt')
- let h='<header><small>☦︎　'+esc(place.toUpperCase())+'　·　'+esc(name)+'</small><h1>'+esc(title)+'</h1>'+esc(pair(fmt(m.t,'uk-UA'),fmt(m.t)))+(b.T?'<br>'+pair('Глас '+b.T,'Tone '+b.T):'')+(o==='v'?'<br>'+esc(pair('Увечері '+fmt(dt(date),'uk-UA'),'Evening of '+fmt(dt(date)))):'')+'<small>'+pair('ПРОЄКТ · ЗВІРИТИ','DRAFT · VERIFY')+'</small></header>'
- let shown=0,allowed={reader:'pea',choir:'hpacv',bible:'egr',insert:'peax',all:'hpaegrcv'}[mode]
- function row(u,en){let z=pick(u,en);shown++;return '<div class="row '+(lang==='both'?'':'one ')+(z.some(x=>x.length>480)?'long':'')+'">'+z.map(x=>'<div>'+mark(x||'[…]')+'</div>').join('')+'</div>'}
- if(mode==='hand')b.refs.forEach(s=>h+=row(ua(s),s))
- else for(let [t,u,en] of rows)if(allowed.includes(t))h+=row(u,en)
- if((mode==='all'||mode==='choir')&&b.hymns&&!saved.drafts[key]) {
-  h+='<small>'+esc(pair('Рубрики · звірити з уставом на дату','Hymn order · review the dated rubric'))+'</small>';
+ const date=$('date').value, office=$('office').value, language=$('lang').value, view=$('mode').value;
+ if(!validDate(date)) return;
+ model=calc(iso(dt(date)+(office==='v'?day:0)));
+ const sheet=build(model,office);
+ calendar(calendarCursor);
+ const dedication=$('dedication').value;
+ key=[date,office,dedication].join('|');
+ const earlier={dormition:'Vernon',apostles:'Kelowna',allsaints:'Kamloops'}[dedication];
+ const legacyKey=earlier?[date,office,earlier].join('|'):null;
+ if(legacyKey&&Object.hasOwn(saved.drafts,legacyKey)&&!Object.hasOwn(saved.drafts,key)){
+  saved.drafts[key]=saved.drafts[legacyKey];
  }
- if(!shown)h+=pair('Перевірте джерело.','No text mapped for this section. Check sources.')
- if(mode!=='hand'&&rows.some(([t,u,en])=>allowed?.includes(t)&&en.includes('\n')&&['e','g','r'].includes(t)&&W[en.split('\n')[0]]))h+='<small>'+pair('Звірити переклад','Scripture · WEB study edition')+'</small>'
- $('paper').innerHTML=h+'<div class="document-mark">&lt;☦︎/&gt;　Orthodox Vernon</div>'
+ rows=saved.drafts[key]||sheet.r;
+ sources(model,sheet);
+ document.body.classList.toggle('insert',view==='insert');
+ noteStyle.textContent=view==='insert'?'@page{size:letter;margin:45.7mm 45.45mm}':$('format').value==='a4'?'@page{size:A4}':'';
+ const paper=$('paper');
+ paper.style.setProperty('--pt',$('size').value+'pt');
+ const bilingual=language==='both';
+ function pair(uk,en){return language==='uk'?uk:language==='en'?en:uk+' · '+en;}
+ const [ukOffice,enOffice]=sheet.v?['Вечірня','Vespers']:office==='c'?['Читання','Readings']:['Божественна літургія','Divine Liturgy'];
+ const [ukTitle,enTitle]=[model.u,model.en];
+ const heading=language==='en'?esc(enTitle):language==='uk'?esc(ukTitle):
+  '<span lang="en">'+esc(enTitle)+'</span><span class="secondary-title" lang="uk">'+esc(ukTitle)+'</span>';
+ const dateText=fmt(sheet.v&&office==='v'?dt(date):model.t,language==='uk'?'uk-UA':'en-GB');
+ const profile=view==='choir'?pair('Хор','Choir'):view==='reader'||view==='insert'?pair('Читець','Reader'):'';
+ const eligible={reader:'pea',choir:'hpacv',bible:'egr',insert:'peax',all:'hpaegrcv'}[view];
+ const visible=view==='hand'?sheet.refs.map(ref=>['r',ua(ref),ref]):
+  rows.filter(([type])=>eligible.includes(type));
+ const rowHtml=visible.map(([,uk,en])=>{
+  const cells=(bilingual?[[uk,'uk'],[en,'en']]:language==='uk'?[[uk,'uk']]:[[en,'en']]);
+  const long=cells.some(([value])=>value.length>480);
+  return '<div class="row'+(bilingual?'':' one')+(long?' long':'')+'">'+cells.map(([value,lang])=>
+   '<div lang="'+lang+'">'+mark(value||'—')+'</div>').join('')+'</div>';
+ }).join('');
+ const header='<header class="sheet-header"><div class="sheet-office">'+esc(pair(ukOffice,enOffice))+
+  (profile?' · '+esc(profile):'')+'</div><h1>'+heading+'</h1><div class="sheet-date">'+esc(dateText)+
+  (sheet.T?' · '+esc(pair('Глас '+sheet.T,'Tone '+sheet.T)):'')+'</div></header>';
+ paper.innerHTML=header+(bilingual&&visible.length?'<div class="language-head"><span>Українська</span><span>English</span></div>':'')+
+  (rowHtml||'<p class="empty-sheet">'+esc(pair('Тексти відсутні.','No texts for this selection.'))+'</p>');
 }
 function field([t,u,en]=['h','','']){
  let d=document.createElement('div');d.className='field'
@@ -101,7 +115,7 @@ $('save').onclick=()=>{let a=document.createElement('a');a.download='Okanagan-dr
 $('load').onchange=async()=>{
  try{
  let {drafts={},passages={}}=JSON.parse(await $('load').files[0].text())
- for(let [k,r] of Object.entries(drafts))if(!/^20\d\d-\d\d-\d\d\|[dvsc]\|(Vernon|Kelowna|Kamloops)$/.test(k)||!Array.isArray(r)||!r.every(a=>Array.isArray(a)&&a.length===3&&Object.hasOwn(types,a[0])&&a.every(z=>typeof z==='string')))throw Error()
+ for(let [k,r] of Object.entries(drafts))if(!/^20\d\d-\d\d-\d\d\|[dvsc]\|(Vernon|Kelowna|Kamloops|general|dormition|apostles|allsaints|lord|theotokos|saint)$/.test(k)||!Array.isArray(r)||!r.every(a=>Array.isArray(a)&&a.length===3&&Object.hasOwn(types,a[0])&&a.every(z=>typeof z==='string')))throw Error()
  if(!Object.entries(passages).every(([k,v])=>typeof v==='string'&&k.includes(':')))throw Error()
  if(!confirm('Merge '+Object.keys(drafts).length+' drafts and '+Object.keys(passages).length+' passages? Matching entries will be replaced.'))return
  saved={drafts:{...saved.drafts,...drafts},passages:{...saved.passages,...passages}};persist();render()
@@ -133,7 +147,7 @@ for (const [id, direction] of [['prev', -1], ['next', 1]]) {
  };
 }
 $('date').onchange = () => go($('date').value);
-for (const id of ['place','office','lang','mode','size','format','dedication','hymnOrder']) $(id).onchange = render;
+for (const id of ['office','lang','mode','size','format','dedication','hymnOrder']) $(id).onchange = render;
 $('print').onclick = () => window.print();
 render();
 
