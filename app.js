@@ -26,17 +26,21 @@ let calendarCursor = dt($('date').value);
 const noteStyle=document.head.appendChild(document.createElement('style'))
 function build(m,o,place){
  const appointment = appointmentFor(m, o);
+ const tone = Number(D[m.k]?.tone_printed ?? m.tone) || 0;
+ const hymns = hymnSettings(m,o,place,tone,appointment);
  const v = o === 'v' || o === 's';
  const notes = [appointment.caveat, 'Public preview. English Scripture uses the World English Bible for study. See Sources for Ukrainian editions. Order and complete texts require local review.'].filter(Boolean);
  if (v) notes.push('Vespers lessons only where mapped. Consult the service books for the remaining text.');
  if (!appointment.refs.length) notes.push('No readings mapped for this office.');
- const rows=appointment.refs.map((reference,index)=>{
+ const readings=appointment.refs.map((reference,index)=>{
   const type=v||o==='c'?'r':/^(Luke|Mark|Matthew|John) /.test(reference)?'g':index===0?'e':'r';
   const body=saved.passages[reference]||'';
   return [type,ua(reference)+(body?'\n'+body:''),
    reference+(W[reference]?'\n'+W[reference]:'')];
  });
- return {r:rows,refs:appointment.refs,notes,src:[],T:Number(D[m.k]?.tone_printed??m.tone)||0,v,appointment};
+ const opening=hymnSheetRows(hymns,tone,()=>null,o);
+ const rows=v?[...readings,...opening]:[...opening,...readings];
+ return { r:rows, refs:appointment.refs, notes, src:[], T:tone, v, appointment, hymns };
 }
 
 function sources(m,b){
@@ -49,7 +53,7 @@ function sources(m,b){
   : '';
  const refList=b.refs.length ? '<ol>'+b.refs.map(ref=>'<li>'+esc(ref)+'</li>').join('')+'</ol>' : '<p>Office lessons pending review.</p>';
  const sourceNote='<p><b>'+esc(ap.authority)+'</b></p>'+refList+(ap.book!==undefined?book(ap.book,ap.page):'');
- $('links').innerHTML=sourceNote+compare+'<p><b>Kyiv · Православна Церква України</b><br>'+link('https://parafia.org.ua/pro-nas/','St Michael, Pyrohiv')+link('https://parafia.org.ua/biblioteka/','Library')+'<br>Some editions predate autocephaly. Compare the text, then paste it into Edit this service.</p>'+[...new Set(keys)].map(q=>link(U[q],q[0]==='t'?'Глас '+b.T:q[0]==='p'?'Triodion / Pentecostarion':q===id?'Festal Menaion':q)).join('')+'<p><b>Local sources</b><br>'+esc(b.src.join(' · '))+'<br>'+(x?'Wall calendar · '+esc(x.date):'Calculated')+'<br>'+(!b.v&&x?.v2_pairs.length?'Calculated pairs · '+esc(x.v2_pairs.map(p=>p.join(' / ')).join(' · ')):'')+'</p>'+(mbook?book(mbook.i,x.menaion.pdf_pages[0]):'')+('')+(m.n>=-70&&m.n<0?book(41)+book(44):m.n>=0&&m.n<=56?book(20):'')+''+'<p>'+link('https://pastyr.ca/wp-content/uploads/2021/12/2022_e-Typikon_UOCC_pastyr.ca_.pdf','Pastyr · 2022 Typikon (historical)')+(b.T?['UA','EN'].map(z=>link('https://pastyr.ca/wp-content/uploads/2019/03/Tone-'+b.T+'-'+z+'-Octoechos-pastyr.ca_.pdf','Music '+z)).join(''):'')+'</p><small>English Scripture · World English Bible, public domain, study text. Local drafts and OCR require comparison with the original. UOCC instructions and the annual Typikon take priority. Wall-calendar references and calculated candidates are shown for comparison where they differ.</small>'
+ $('links').innerHTML=hymnNotes(b.hymns)+sourceNote+compare+'<p><b>Kyiv · Православна Церква України</b><br>'+link('https://parafia.org.ua/pro-nas/','St Michael, Pyrohiv')+link('https://parafia.org.ua/biblioteka/','Library')+'<br>Some editions predate autocephaly. Compare the text, then paste it into Edit this service.</p>'+[...new Set(keys)].map(q=>link(U[q],q[0]==='t'?'Глас '+b.T:q[0]==='p'?'Triodion / Pentecostarion':q===id?'Festal Menaion':q)).join('')+'<p><b>Local sources</b><br>'+esc(b.src.join(' · '))+'<br>'+(x?'Wall calendar · '+esc(x.date):'Calculated')+'<br>'+(!b.v&&x?.v2_pairs.length?'Calculated pairs · '+esc(x.v2_pairs.map(p=>p.join(' / ')).join(' · ')):'')+'</p>'+(mbook?book(mbook.i,x.menaion.pdf_pages[0]):'')+('')+(m.n>=-70&&m.n<0?book(41)+book(44):m.n>=0&&m.n<=56?book(20):'')+''+'<p>'+link('https://pastyr.ca/wp-content/uploads/2021/12/2022_e-Typikon_UOCC_pastyr.ca_.pdf','Pastyr · 2022 Typikon (historical)')+(b.T?['UA','EN'].map(z=>link('https://pastyr.ca/wp-content/uploads/2019/03/Tone-'+b.T+'-'+z+'-Octoechos-pastyr.ca_.pdf','Music '+z)).join(''):'')+'</p><small>English Scripture · World English Bible, public domain, study text. Local drafts and OCR require comparison with the original. UOCC instructions and the annual Typikon take priority. Wall-calendar references and calculated candidates are shown for comparison where they differ.</small>'
 }
 function mark(z){return esc(z).replace(/^(\([^)]*\)|Reader:|Читець:|Faithful:|Вірні:|Deacon:|Verse:|Прокимен:|Prokeimen:|\[.*?\])/gm,'<strong>$1</strong>').replace(/<\/strong> (Reader:|Читець:)/g,'</strong> <strong>$1</strong>')}
 function render(){
@@ -61,7 +65,7 @@ function render(){
  let pick=(u,en)=>lang==='both'?[u,en]:[lang==='en'?en:u],pair=(u,en)=>pick(u,en).join(' · ')
  let title=pair(m.u,m.en),name=b.v?pair('Вечірня','Vespers'):o==='c'?pair('Читання','Calendar'):pair('Божественна літургія','Divine Liturgy')
  let missing=rows.filter(([t,u,en])=>pick(u,en).some(z=>!z||z.includes('[Звірити')||z.includes('[Check'))).length
- $('notice').innerHTML='<b>'+esc(e<0?'Independent date selection':place+' · '+events[e].service)+'</b>　'+(saved.drafts[key]?'Edited · ':'')+'Review draft'+(missing?' · '+missing+' incomplete blocks':'')+'<br>'+esc(b.appointment.authority)+'<br>'+esc(b.notes.join(' '))+(b.src.some(s=>s.startsWith('Ukrainian working'))?' Ukrainian Scripture is a working translation.':'')+(b.src.some(s=>s.startsWith('Imported'))?' Imported Ukrainian text · verify against original.':'')
+ $('notice').innerHTML='<b>'+esc(e<0?'Independent date selection':place+' · '+events[e].service)+'</b>　'+(saved.drafts[key]?'Edited · ':'')+'Review draft'+(missing?' · '+missing+' incomplete blocks':'')+'<br>'+esc(b.appointment.authority)+'<br>'+esc([b.hymns?.title,b.hymns?.review,...b.notes].filter(Boolean).join(' '))+(b.src.some(s=>s.startsWith('Ukrainian working'))?' Ukrainian Scripture is a working translation.':'')+(b.src.some(s=>s.startsWith('Imported'))?' Imported Ukrainian text · verify against original.':'')
  sources(m,b)
  document.body.classList.toggle('insert',mode==='insert')
  noteStyle.textContent=mode==='insert'?'@page{size:letter;margin:45.7mm 45.45mm}':$('format').value==='a4'?'@page{size:A4}':''
@@ -71,6 +75,9 @@ function render(){
  function row(u,en){let z=pick(u,en);shown++;return '<div class="row '+(lang==='both'?'':'one ')+(z.some(x=>x.length>480)?'long':'')+'">'+z.map(x=>'<div>'+mark(x||'[…]')+'</div>').join('')+'</div>'}
  if(mode==='hand')b.refs.forEach(s=>h+=row(ua(s),s))
  else for(let [t,u,en] of rows)if(allowed.includes(t))h+=row(u,en)
+ if((mode==='all'||mode==='choir')&&b.hymns&&!saved.drafts[key]) {
+  h+='<small>'+esc(pair('Рубрики · звірити з уставом на дату','Hymn order · review the dated rubric'))+'</small>';
+ }
  if(!shown)h+=pair('Перевірте джерело.','No text mapped for this section. Check sources.')
  if(mode!=='hand'&&rows.some(([t,u,en])=>allowed?.includes(t)&&en.includes('\n')&&['e','g','r'].includes(t)&&W[en.split('\n')[0]]))h+='<small>'+pair('Звірити переклад','Scripture · WEB study edition')+'</small>'
  $('paper').innerHTML=h+'<div class="document-mark">&lt;☦︎/&gt;　Orthodox Vernon</div>'
@@ -126,6 +133,7 @@ for (const [id, direction] of [['prev', -1], ['next', 1]]) {
  };
 }
 $('date').onchange = () => go($('date').value);
-for (const id of ['place','office','lang','mode','size','format']) $(id).onchange = render;
+for (const id of ['place','office','lang','mode','size','format','dedication','hymnOrder']) $(id).onchange = render;
 $('print').onclick = () => window.print();
 render();
+
