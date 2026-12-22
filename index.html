@@ -8,7 +8,7 @@
 <div class="bar"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div><div id="cal"></div>
 <label class="office-field"><span class="pixel-mark pixel-typikon" aria-hidden="true"></span>Office<select id="office"><option value="d">Divine Liturgy</option><option value="v">Vespers · following day</option><option value="s">Vespers · same day</option><option value="c">Calendar readings only</option></select></label>
 
-<label>Sheet<select id="mode"><option value="all">All available variables</option><option value="reader">Reader & responses</option><option value="choir" selected>Choir</option><option value="bible">Scripture only</option><option value="insert">Epistolary · 125 × 188 mm</option><option value="hand">Handout · references</option></select></label>
+<label>Sheet<select id="mode"><option value="all" selected>Readings &amp; hymns</option><option value="reader">Reader & responses</option><option value="choir">Choir</option><option value="bible">Scripture only</option><option value="insert">Epistolary · 125 × 188 mm</option><option value="hand">Handout · references</option></select></label>
 <label>Columns<select id="lang"><option value="both">Українська + English</option><option value="en">English</option><option value="uk">Українська</option></select></label>
 <details><summary><span class="pixel-mark pixel-octoechos" aria-hidden="true"></span>Hymn options</summary>
 <label>Temple dedication<select id="dedication"><option value="general">Sunday · Resurrection only</option><option value="dormition">Dormition of the Theotokos</option><option value="apostles">Apostles Peter and Paul</option><option value="allsaints">All Saints</option><option value="lord">The Lord</option><option value="theotokos">The Theotokos</option><option value="saint">A saint or saints</option></select></label>
@@ -24,10 +24,9 @@
 <dialog id="editor"><div class="bar"><b>Edit sheet</b><button id="closeEd">Cancel</button></div><p>Changes are saved on this device for the selected date and office.</p><div id="fields"></div><div class="bottom"><button id="add">+ Paragraph</button> <button id="apply">Apply edits</button> <button id="reset">Restore default</button></div></dialog>
 
 <script src="engine.js"></script>
-<script src="data.js"></script>
+<script src="data.js?v=readings-1"></script>
 <script src="appointments.js"></script>
 <script src="choir-texts.js"></script>
 <script src="hymns.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=readings-1"></script>
 </html>
-
