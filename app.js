@@ -78,6 +78,10 @@ function render(){
  function pair(uk,en){return language==='uk'?uk:language==='en'?en:uk+' · '+en;}
  const [ukOffice,enOffice]=sheet.v?['Вечірня','Vespers']:office==='c'?['Читання','Readings']:['Божественна літургія','Divine Liturgy'];
  const [ukTitle,enTitle]=[model.u,model.en];
+ $('day-date').textContent=fmt(dt(date),'en-GB');
+ $('day-en').textContent=enTitle;
+ $('day-uk').textContent=ukTitle;
+ $('day-tone').textContent=sheet.T?'Tone '+sheet.T+' · Глас '+sheet.T:'';
  const heading=language==='en'?esc(enTitle):language==='uk'?esc(ukTitle):
   '<span lang="en">'+esc(enTitle)+'</span><span class="secondary-title" lang="uk">'+esc(ukTitle)+'</span>';
  const dateText=fmt(sheet.v&&office==='v'?dt(date):model.t,language==='uk'?'uk-UA':'en-GB');
@@ -92,7 +96,7 @@ function render(){
    '<div lang="'+lang+'">'+mark(value||'—')+'</div>').join('')+'</div>';
  }).join('');
  const header='<header class="sheet-header"><div class="sheet-office">'+esc(pair(ukOffice,enOffice))+
-  (profile?' · '+esc(profile):'')+'</div><h1>'+heading+'</h1><div class="sheet-date">'+esc(dateText)+
+  (profile?' · '+esc(profile):'')+'</div><h2>'+heading+'</h2><div class="sheet-date">'+esc(dateText)+
   (sheet.T?' · '+esc(pair('Глас '+sheet.T,'Tone '+sheet.T)):'')+'</div></header>';
  paper.innerHTML=header+(bilingual&&visible.length?'<div class="language-head"><span>Українська</span><span>English</span></div>':'')+
   (rowHtml||'<p class="empty-sheet">'+esc(sheet.refs.length
@@ -156,4 +160,22 @@ $('print').onclick = () => window.print();
 const today = new Date();
 const localDate = iso(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
 const dateInput = $('date');
-go(localDate < dateInput.min ? dateInput.min : localDate > dateInput.max ? dateInput.max : localDate);
+$('today').onclick=()=>go(todayInRange);
+function renderTone() {
+ const tone = $('tone-select').value;
+ const entry = choirTexts.resurrection[tone];
+ const score = 'https://pastyr.ca/wp-content/uploads/2019/03/Tone-'+tone;
+ $('tone-en').href=score+'-EN-Octoechos-pastyr.ca_.pdf';
+ $('tone-uk').href=score+'-UA-Octoechos-pastyr.ca_.pdf';
+ const labels = [['Тропар','Troparion'],['Кондак','Kontakion']];
+ $('tone-texts').innerHTML=entry.texts.map(([uk,en],i)=>
+  '<div class="tone-entry"><div lang="uk"><h3>'+labels[i][0]+'</h3><p>'+esc(uk)+'</p></div>'+
+  '<div lang="en"><h3>'+labels[i][1]+'</h3><p>'+esc(en)+'</p></div></div>'
+ ).join('')+'<p class="tone-credit">'+esc(entry.source.replaceAll('_',' '))+'</p>';
+}
+$('tone-select').onchange=renderTone;
+document.querySelector('a[href="#tones"]').onclick=()=>{$('tones').open=true;};
+document.querySelector('a[href="#research"]').onclick=()=>{$('research').open=true;};
+renderTone();
+const todayInRange = localDate < dateInput.min ? dateInput.min : localDate > dateInput.max ? dateInput.max : localDate;
+go(todayInRange);

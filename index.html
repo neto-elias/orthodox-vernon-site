@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orthodox Vernon · An Orthodox Liturgical Library</title>
-<link rel="stylesheet" href="style.css">
-<header id="masthead"><div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><b>Orthodox Vernon</b><span>An Orthodox Liturgical Library</span></div></div><small>By Reader Elias Neto</small></header>
+<link rel="stylesheet" href="style.css?v=library-a">
+<header id="masthead"><div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><b>Orthodox Vernon</b><span>An Orthodox Liturgical Library</span></div></div><nav aria-label="Main navigation"><button id="today" type="button">Today</button><a href="#calendar">Calendar</a><a href="#library">Library</a><a href="#about">About</a></nav></header>
 <noscript>Enable JavaScript to choose a date and generate a service sheet.</noscript>
-<main><aside>
+<main><aside id="calendar"><h2>Liturgical calendar <span lang="uk">Церковний календар</span></h2>
 
 <label>Date<input type="date" id="date" min="2026-01-01" max="2030-12-31"></label>
-<div class="bar"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div><div id="cal"></div>
+<div class="bar"><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="next" aria-label="Next month">›</button></div><div id="cal"></div>
 <label class="office-field"><span class="pixel-mark pixel-typikon" aria-hidden="true"></span>Office<select id="office"><option value="d">Divine Liturgy</option><option value="v">Vespers · following day</option><option value="s">Vespers · same day</option><option value="c">Calendar readings only</option></select></label>
 
 <label>Sheet<select id="mode"><option value="all" selected>Readings &amp; hymns</option><option value="reader">Reader & responses</option><option value="choir">Choir</option><option value="bible">Scripture only</option><option value="insert">Epistolary · 125 × 188 mm</option><option value="hand">Handout · references</option></select></label>
@@ -20,7 +20,24 @@
 <button id="edit"><span class="pixel-mark pixel-reader" aria-hidden="true"></span>Edit sheet</button> 
 <details><summary>My drafts</summary><button id="save">Export JSON</button><label>Import drafts / Ukrainian passages<input type="file" accept=".json" id="load"></label><p id="msg"></p></details>
 </aside>
-<section><div class="service-bar"><button id="print" type="button">Print / PDF</button></div><article id="paper"><p>Enable JavaScript in your browser to build the reading or choir sheet.</p></article><details id="research"><summary><span class="pixel-mark pixel-scholar" aria-hidden="true"></span>Sources &amp; rubrics</summary><div id="links"></div></details></section></main><footer><span class="code-mark" aria-hidden="true">&lt;☦︎/&gt;</span> Orthodox Vernon</footer>
+<section id="day"><div class="day-overview">
+<div class="day-art" aria-hidden="true"></div>
+<div><p id="day-date"></p><h1 id="day-en"></h1><p id="day-uk" lang="uk"></p><p id="day-tone"></p><div class="day-links"><a href="#paper">Service sheet</a><a href="#research">Liturgical notes</a></div></div>
+</div><div class="service-bar"><button id="print" type="button">Print / PDF</button></div><article id="paper"><p>Enable JavaScript in your browser to build the reading or choir sheet.</p></article><details id="research"><summary><span class="pixel-mark pixel-scholar" aria-hidden="true"></span>Sources &amp; rubrics</summary><div id="links"></div></details></section></main>
+<section id="library" aria-labelledby="library-heading">
+<h2 id="library-heading">Liturgical library <span lang="uk">Богослужбова бібліотека</span></h2>
+<div class="library-links">
+<a href="#tones"><span class="pixel-mark pixel-octoechos" aria-hidden="true"></span><span>Octoechos<small lang="uk">Октоїх</small></span></a>
+<a href="https://parafia.org.ua/biblioteka/bohosluzhbovi-knyzhky/mineya-svyatkova-chastyna-1/"><span class="pixel-mark pixel-typikon" aria-hidden="true"></span><span>Festal Menaion<small lang="uk">Мінея святкова · I</small></span></a>
+<a href="https://parafia.org.ua/biblioteka/bohosluzhbovi-knyzhky/mineya-svyatkova-chastyna-2/"><span class="pixel-mark pixel-scholar" aria-hidden="true"></span><span>Festal Menaion<small lang="uk">Мінея святкова · II</small></span></a>
+<a href="https://pastyr.ca/category/octoechos/"><span class="pixel-mark pixel-reader" aria-hidden="true"></span><span>Vespers stichera<small>Pastyr · Українська &amp; English</small></span></a>
+</div>
+<details id="tones"><summary>Eight Resurrectional Tones <span lang="uk">Вісім воскресних гласів</span></summary>
+<div class="tone-controls"><label for="tone-select">Tone · Глас</label><select id="tone-select"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+<div id="tone-texts"></div>
+<p class="tone-sources"><a id="tone-en" href="https://pastyr.ca/wp-content/uploads/2019/03/Tone-1-EN-Octoechos-pastyr.ca_.pdf">Pastyr score · English</a><a id="tone-uk" href="https://pastyr.ca/wp-content/uploads/2019/03/Tone-1-UA-Octoechos-pastyr.ca_.pdf">Pastyr score · Українська</a><a href="https://parafia.org.ua/biblioteka/bohosluzhbovi-knyzhky/voskresnyj-oktojih-i-zahalna-mineya/" lang="uk">Воскресний Октоїх і Загальна Мінея</a></p>
+</details></section>
+<footer id="about"><span class="code-mark" aria-hidden="true">&lt;☦︎/&gt;</span> Orthodox Vernon · By Reader Elias Neto</footer>
 <dialog id="editor"><div class="bar"><b>Edit sheet</b><button id="closeEd">Cancel</button></div><p>Changes are saved on this device for the selected date and office.</p><div id="fields"></div><div class="bottom"><button id="add">+ Paragraph</button> <button id="apply">Apply edits</button> <button id="reset">Restore default</button></div></dialog>
 
 <script src="engine.js"></script>
@@ -28,5 +45,5 @@
 <script src="appointments.js"></script>
 <script src="choir-texts.js"></script>
 <script src="hymns.js"></script>
-<script src="app.js?v=readings-1"></script>
+<script src="app.js?v=library-a"></script>
 </html>
