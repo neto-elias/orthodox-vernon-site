@@ -17,7 +17,7 @@ function calendar(t){
  for(let j=first;j<Date.UTC(y,m+1,1);j+=day)html+='<button data-day="'+iso(j)+'" class="'+(iso(j)===selected?'selected ':'')+(D[iso(j)]?.district.length?'dot':'')+'">'+new Date(j).getUTCDate()+'</button>'
  $('cal').innerHTML=html
 }
-let calendarCursor = dt($('date').value);
+let calendarCursor;
 const noteStyle=document.head.appendChild(document.createElement('style'))
 function build(m,o){
  const appointment = appointmentFor(m, o);
@@ -94,7 +94,8 @@ function render(){
   (profile?' · '+esc(profile):'')+'</div><h1>'+heading+'</h1><div class="sheet-date">'+esc(dateText)+
   (sheet.T?' · '+esc(pair('Глас '+sheet.T,'Tone '+sheet.T)):'')+'</div></header>';
  paper.innerHTML=header+(bilingual&&visible.length?'<div class="language-head"><span>Українська</span><span>English</span></div>':'')+
-  (rowHtml||'<p class="empty-sheet">'+esc(pair('Тексти відсутні.','No texts for this selection.'))+'</p>');
+  (rowHtml||'<p class="empty-sheet">'+esc(pair('Тексти відсутні.','No texts for this selection.'))+'</p>')+
+  '<footer class="document-mark"><span aria-hidden="true">&lt;☦︎/&gt;</span> Orthodox Vernon</footer>';
 }
 function field([t,u,en]=['h','','']){
  let d=document.createElement('div');d.className='field'
@@ -149,5 +150,8 @@ for (const [id, direction] of [['prev', -1], ['next', 1]]) {
 $('date').onchange = () => go($('date').value);
 for (const id of ['office','lang','mode','size','format','dedication','hymnOrder']) $(id).onchange = render;
 $('print').onclick = () => window.print();
-render();
+const today = new Date();
+const localDate = iso(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+const dateInput = $('date');
+go(localDate < dateInput.min ? dateInput.min : localDate > dateInput.max ? dateInput.max : localDate);
 
